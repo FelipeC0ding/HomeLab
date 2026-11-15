@@ -3,8 +3,6 @@ kind: Deployment
 metadata:
   name: blackboard-sync
   namespace: media
-  labels:
-    app: blackboard-sync
 spec:
   replicas: 1
   selector:
@@ -15,51 +13,42 @@ spec:
       labels:
         app: blackboard-sync
     spec:
-      serviceAccountName: blackboard-sync-sa
+      serviceAccountName: blackboard-sync
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 33
       containers:
         - name: blackboard-sync
           image: localhost:5000/blackboard-sync:latest
           imagePullPolicy: Always
+          args:
+            - "web"
+            - "--host"
+            - "0.0.0.0"
+            - "--port"
+            - "8080"
+            - "--config"
+            - "/config/config.yaml"
           ports:
             - containerPort: 8080
           volumeMounts:
-            - name: nextcloud-data
-              mountPath: /storage/nextcloud/data/admin/files/Blackboard
+            - name: config
+              mountPath: /config
+              readOnly: true
+            - name: app-data
+              mountPath: /data
+            - name: nextcloud-files
+              mountPath: /storage/nextcloud/data/admin/files
       volumes:
-        - name: nextcloud-data
+        - name: config
+          configMap:
+            name: blackboard-sync-config
+        - name: app-data
           hostPath:
-            path: /storage/nextcloud/data/admin/files/Blackboard
+            path: /storage/blackboard-sync-data
             type: DirectoryOrCreate
----
-apiVersion: v1
-kind: ServiceAccount
-metadata:
-  name: blackboard-sync-sa
-  namespace: media
----
-apiVersion: rbac.authorization.k8s.io/v1
-kind: Role
-metadata:
-  name: blackboard-sync-role
-  namespace: media
-rules:
-  - apiGroups: [""]
-    resources: ["pods", "pods/exec"]
-    verbs: ["get", "list", "create"]
-  - apiGroups: ["apps"]
-    resources: ["deployments"]
-    verbs: ["get"]
----
-apiVersion: rbac.authorization.k8s.io/v1
-kind: RoleBinding
-metadata:
-  name: blackboard-sync-rb
-  namespace: media
-subjects:
-  - kind: ServiceAccount
-    name: blackboard-sync-sa
-    namespace: media
-roleRef:
-  kind: Role
-  name: blackboard-sync-role
-  apiGroup: rbac.authorization.k8s.io
+        - name: nextcloud-files
+          hostPath:
+            path: /storage/nextcloud/data/admin/files
+            type: Directory
