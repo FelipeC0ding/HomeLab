@@ -2,7 +2,7 @@ apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: pocket-id-data
-  namespace: pocket-id
+  namespace: pocketid
 spec:
   accessModes:
     - ReadWriteOnce
@@ -13,8 +13,8 @@ spec:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: pocket-id
-  namespace: pocket-id
+  name: pocketid
+  namespace: pocketid
 spec:
   replicas: 1
   strategy:
@@ -55,8 +55,8 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: pocket-id
-  namespace: pocket-id
+  name: pocketid
+  namespace: pocketid
 spec:
   type: ClusterIP
   selector:
